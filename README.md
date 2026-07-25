@@ -1,133 +1,134 @@
 # Auto-Learning Chatbot
 
-A chatbot with persistent memory using Pinecone (episodic) and Neo4j (semantic) knowledge graph.
+An AI chatbot with persistent memory using Pinecone for episodic memory and Neo4j for semantic knowledge storage.
 
-## 🎯 Features
+## Features
 
-- **Dual Memory System**: Episodic (conversations) + Semantic (facts)
-- **Auto-Learning**: Extracts and stores facts automatically
-- **Smart Retrieval**: Routes queries to appropriate memory type
-- **Contradiction Detection**: Updates facts when corrected
-- **Confidence Scoring**: Validates facts before storing
-- **Emotional Filtering**: Separates temporary emotions from stable facts
-- **Priority Levels**: CRITICAL, IMPORTANT, NORMAL facts
-- **Update History**: Complete audit trail of changes
+* Dual memory system for conversations and factual knowledge
+* Automatic fact extraction and storage
+* Intelligent query routing
+* Contradiction detection and fact updates
+* Confidence-based fact validation
+* Emotional and temporary-state filtering
+* Fact prioritization
+* Complete update and revision history
 
-## 🏗️ Architecture
+## Architecture
 
+```text
+User Input
+    ↓
+Groq LLM
+    ↓
+Memory Classification
+    ↓
+┌─────────────────────┬─────────────────────┐
+│ Pinecone            │ Neo4j               │
+│ Episodic Memory     │ Semantic Memory     │
+│                     │                     │
+│ Conversations       │ Facts               │
+│ Previous Context    │ Relationships       │
+│ Interaction History │ Priority and History│
+└─────────────────────┴─────────────────────┘
 ```
-User Input → Groq LLM (Llama 3.3 70B)
-                ↓
-    ┌───────────────────┐    ┌──────────────────┐
-    │   Pinecone        │    │   Neo4j          │
-    │   (Episodic)      │    │   (Semantic)     │
-    │                   │    │                  │
-    │ • Conversations   │    │ • Facts as Graph │
-    │ • Context         │    │ • Relationships  │
-    │ • Questions       │    │ • Priority       │
-    └───────────────────┘    └──────────────────┘
-```
 
-## 🚀 Quick Start
+## Tech Stack
 
-### 1. Get API Keys (All FREE)
+* **LLM:** Groq with Llama 3.3 70B
+* **Embeddings:** Sentence Transformers
+* **Vector Database:** Pinecone
+* **Graph Database:** Neo4j
+* **Framework:** LangChain
+* **Interface:** Streamlit
 
-**Groq**: https://console.groq.com
-**Pinecone**: https://www.pinecone.io  
-**Neo4j**: https://neo4j.com/cloud/aura/
+## Setup
 
-### 2. Install Dependencies
+### Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Configure Secrets
+### Configure secrets
 
 Create `.streamlit/secrets.toml`:
+
 ```toml
 GROQ_API_KEY = "your_groq_key"
 PINECONE_API_KEY = "your_pinecone_key"
-NEO4J_URI = "neo4j+s://xxxxx.databases.neo4j.io"
+
+NEO4J_URI = "neo4j+s://your-database-url"
 NEO4J_USERNAME = "neo4j"
-NEO4J_PASSWORD = "your_neo4j_password"
+NEO4J_PASSWORD = "your_password"
 ```
 
-### 4. Run
+### Run the application
 
 ```bash
 streamlit run app.py
 ```
 
-## 💡 How It Works
+## How It Works
 
-### Memory Classification
-- **Episodic**: "Hello", "What did we discuss?", casual chat
-- **Semantic**: "My name is Alex", "I live in NYC", facts
-- **Both**: "My name is Alex and how are you?"
+### Memory Types
+
+* **Episodic Memory:** Stores conversations, context, and interaction history
+* **Semantic Memory:** Stores structured facts and relationships
+* **Combined Retrieval:** Uses both memory systems when required
 
 ### Fact Extraction
-```
-User: "My name is Alex and I live in NYC"
-    ↓
-Extracts: 
-- User|HAS_NAME|Alex|HIGH
-- User|LIVES_IN|NYC|HIGH
-    ↓
-Stores in Neo4j as graph relationships
+
+```text
+Input:
+"My name is Alex and I live in New York."
+
+Extracted facts:
+User → HAS_NAME → Alex
+User → LIVES_IN → New York
 ```
 
+These facts are stored in Neo4j as graph relationships.
+
 ### Query Routing
-```
-"What's my name?" → FACTUAL → Neo4j only
-"What did we discuss?" → CONTEXTUAL → Pinecone only
-"Tell me about me" → MIXED → Both databases
+
+```text
+"What is my name?"        → Neo4j
+"What did we discuss?"    → Pinecone
+"Tell me about myself."   → Pinecone + Neo4j
 ```
 
 ### Contradiction Handling
+
+```text
+Existing fact:
+User → LIVES_IN → New York
+
+New input:
+"I moved to Los Angeles."
+
+Result:
+- Archives the previous fact
+- Stores the updated location
+- Maintains the change history
 ```
-User: "I live in NYC"
-Later: "Actually, I moved to LA"
-    ↓
-Detects contradiction
-Archives: NYC (reason: "corrected")
-Creates: LA (with previous_value: "NYC")
-```
 
-## 📊 Cost (Free Tier)
+## Deployment
 
-- **Groq**: FREE (generous rate limits)
-- **Pinecone**: FREE (100K vectors, 1 index)
-- **Neo4j Aura**: FREE (50MB storage)
-- **Streamlit Cloud**: FREE (1 public app)
+The application can be deployed on Streamlit Cloud:
 
-**Total: $0/month**
+1. Push the project to GitHub.
+2. Import the repository into Streamlit Cloud.
+3. Add the required secrets.
+4. Deploy the application.
 
-## 🌐 Deploy to Streamlit Cloud
+## Use Cases
 
-1. Push to GitHub
-2. Go to https://share.streamlit.io
-3. Connect your repo
-4. Add secrets in Advanced settings
-5. Deploy!
+* Personal AI assistants
+* Enterprise copilots
+* Autonomous agents
+* Context-aware chatbots
+* Long-term user memory systems
 
-## 🎓 What You Built
+## License
 
-This is a **production-grade memory system** using the same architecture as:
-- Personal AI assistants
-- Enterprise copilots  
-- Autonomous agents
-- Advanced chatbots
-
-## 🔧 Tech Stack
-
-- **LLM**: Groq (Llama 3.3 70B)
-- **Embeddings**: HuggingFace (sentence-transformers)
-- **Vector DB**: Pinecone
-- **Graph DB**: Neo4j
-- **Framework**: LangChain
-- **UI**: Streamlit
-
-## 📝 License
-
-MIT
+Licensed under the MIT License.
