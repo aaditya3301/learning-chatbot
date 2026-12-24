@@ -1,6 +1,6 @@
 # Auto-Learning Chatbot
 
-An AI chatbot with persistent memory using Pinecone for episodic memory and Neo4j for semantic knowledge storage.
+A private, single-owner AI chatbot with persistent memory using Pinecone for episodic memory and Neo4j for semantic knowledge storage. It is not a multi-user service.
 
 ## Features
 
@@ -54,6 +54,7 @@ pip install -r requirements.txt
 Create `.streamlit/secrets.toml`:
 
 ```toml
+CHAT_ACCESS_PASSWORD = "replace-with-a-long-random-password"
 GROQ_API_KEY = "your_groq_key"
 PINECONE_API_KEY = "your_pinecone_key"
 
@@ -61,6 +62,8 @@ NEO4J_URI = "neo4j+s://your-database-url"
 NEO4J_USERNAME = "neo4j"
 NEO4J_PASSWORD = "your_password"
 ```
+
+Use a strong random access password (at least 24 characters). Keep the app and its memory databases private, use HTTPS for remote access, and do not enter credentials or sensitive information in chat. Conversations are transmitted to the model and can be stored in the database.
 
 ### Run the application
 
@@ -114,7 +117,7 @@ Result:
 
 ## Deployment
 
-The application can be deployed on Streamlit Cloud:
+The application can be deployed on Streamlit Cloud for private, owner-only use:
 
 1. Push the project to GitHub.
 2. Import the repository into Streamlit Cloud.
@@ -123,11 +126,9 @@ The application can be deployed on Streamlit Cloud:
 
 ## Use Cases
 
-* Personal AI assistants
-* Enterprise copilots
-* Autonomous agents
+* Personal AI assistant experiments
 * Context-aware chatbots
-* Long-term user memory systems
+* Long-term memory research
 
 ## License
 

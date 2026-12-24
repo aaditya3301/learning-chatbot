@@ -1,5 +1,7 @@
 import streamlit as st
 import os
+import hashlib
+import hmac
 
 from langchain_groq import ChatGroq
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -11,18 +13,52 @@ from neo4j import GraphDatabase
 
 # --- CONFIGURATION ---
 
-try:
-    GROQ_API_KEY = st.secrets["GROQ_API_KEY"]
-    PINECONE_API_KEY = st.secrets["PINECONE_API_KEY"]
-    NEO4J_URI = st.secrets["NEO4J_URI"]
-    NEO4J_USERNAME = st.secrets["NEO4J_USERNAME"]
-    NEO4J_PASSWORD = st.secrets["NEO4J_PASSWORD"]
-except:
-    GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-    PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "")
-    NEO4J_URI = os.getenv("NEO4J_URI", "")
-    NEO4J_USERNAME = os.getenv("NEO4J_USERNAME", "neo4j")
-    NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "")
+def get_setting(name, default=""):
+    try:
+        value = st.secrets.get(name)
+    except (FileNotFoundError, KeyError):
+        value = None
+    return str(value) if value is not None else os.getenv(name, default)
+
+
+# The memory stores are shared by this single-owner app. Gate access before
+# initializing the databases or sending anything to the model.
+def require_access():
+    password = get_setting("CHAT_ACCESS_PASSWORD")
+    if len(password) < 24 or not password.strip():
+        st.error("Configure a strong CHAT_ACCESS_PASSWORD before using this app.")
+        st.stop()
+
+    expected = hashlib.sha256(password.encode("utf-8")).digest()
+    cached = st.session_state.get("_access_digest", b"")
+    if hmac.compare_digest(cached, expected):
+        def lock():
+            st.session_state.pop("_access_digest", None)
+            st.session_state.pop("messages", None)
+        st.sidebar.button("Lock chatbot", on_click=lock)
+        return
+
+    def unlock():
+        entered = st.session_state.pop("_access_input", "")
+        if hmac.compare_digest(hashlib.sha256(entered.encode("utf-8")).digest(), expected):
+            st.session_state["_access_digest"] = expected
+            st.session_state.pop("_access_error", None)
+        else:
+            st.session_state["_access_error"] = True
+
+    st.text_input("Access password", type="password", key="_access_input", on_change=unlock)
+    if st.session_state.get("_access_error"):
+        st.error("Incorrect access password.")
+    st.stop()
+
+
+require_access()
+
+GROQ_API_KEY = get_setting("GROQ_API_KEY")
+PINECONE_API_KEY = get_setting("PINECONE_API_KEY")
+NEO4J_URI = get_setting("NEO4J_URI")
+NEO4J_USERNAME = get_setting("NEO4J_USERNAME", "neo4j")
+NEO4J_PASSWORD = get_setting("NEO4J_PASSWORD")
 
 if not GROQ_API_KEY:
     st.error("⚠️ Please add your Groq API Key")
@@ -62,7 +98,7 @@ def classify_memory(user_message, bot_response):
         ("system", """Classify the conversation type. Return ONLY one word.
 
 EPISODIC - casual chat, greetings, questions about general topics
-SEMANTIC - user shares personal facts (name, location, preferences, job, passwords)
+SEMANTIC - user shares personal facts (name, location, preferences, job)
 BOTH - conversation contains both casual chat AND personal facts
 NONE - no meaningful content
 
@@ -96,6 +132,7 @@ CONFIDENCE levels:
 - MEDIUM: Implied
 - LOW: Uncertain
 
+Do not extract passwords, private keys, authentication codes, or API credentials.
 One fact per line. Return NONE if no facts."""),
         ("human", f"User: {user_message}\nBot: {bot_response}\n\nExtract:")
     ])
@@ -143,7 +180,6 @@ def prioritize_fact(entity1, relationship, entity2):
     # CRITICAL facts
     critical_patterns = [
         ("HAS_NAME", "CRITICAL"),
-        ("HAS_PASSWORD", "CRITICAL"),
         ("ALLERGIC_TO", "CRITICAL"),
         ("HAS_MEDICAL", "CRITICAL"),
         ("EMERGENCY_CONTACT", "CRITICAL")
@@ -425,6 +461,7 @@ def ask_bot(question):
 # --- UI ---
 
 st.title("Chatbot")
+st.caption("Private single-owner memory. Do not enter passwords, API keys, or other credentials.")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
